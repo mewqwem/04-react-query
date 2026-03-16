@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import ReactPaginate from "react-paginate";
 
 import css from "./App.module.css";
@@ -18,24 +18,26 @@ function App() {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [page, setPage] = useState<number>(1);
 
-  const handleSearch = (newQuery: string) => {
-    setQuery(newQuery);
-    setPage(1);
-  };
-
   const { data, isLoading, isError, isSuccess } = useQuery({
     queryKey: ["getMovies", query, page],
     queryFn: () => fetchMovies(query, page),
+    enabled: !!query.trim(),
+    placeholderData: keepPreviousData,
   });
 
   const movies: Movie[] = data?.results || [];
   const totalPages = data?.total_pages || 0;
 
   useEffect(() => {
-    if (isSuccess && movies.length === 0) {
+    if (isSuccess && query && movies.length === 0) {
       toast.error("No movies found for your request.");
     }
-  }, [isSuccess, movies.length]);
+  }, [isSuccess, movies.length, query]);
+
+  const handleSearch = (newQuery: string) => {
+    setQuery(newQuery);
+    setPage(1);
+  };
 
   const handleCloseModal = () => {
     setSelectedMovie(null);
